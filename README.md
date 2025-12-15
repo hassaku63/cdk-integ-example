@@ -1,6 +1,20 @@
-# Example of CDK Integ Test
+# Example of `@aws-cdk/integ-tests-alpha`
 
 CDK 内部でも利用されている `@aws-cdk/integ-tests-alpha` を使った統合テストの仕組みを試してみるプロジェクト。
+
+ここでは、テスト対象の Stack は複数の Lambda Function を含む1個のステートマシンを持つシンプルなものを想定している。
+
+統合テストの内容は作成したステートマシンを実際に実行して、その実行完了を待って結果をアサーションするもの。
+
+## About `@aws-cdk/integ-runner`
+
+integ-tests-alpha の実用をもし検討するのであれば `@aws-cdk/integ-runner` の使用方法も確認するとよい。integ-runner は後述の Stack のクリーンアップや、プロファイル・リージョンを分割して並列実行する仕組みなど有した CLI ラッパーで、実質的なテストのライフサイクルの一部を担っている。`@aws-cdk/integ-tests-alpha` は単独ではテストスイートとなる Stack の構築をサポートする機能郡しか提供しないので、そのテストをどのようにデプロイし、実行し、クリーンアップするかは外部ツールに依存している。この役割を integ-runner CLI が担う。
+
+リファレンスでも、`@aws-cdk/integ-tests-alpha` は `@aws-cdk/integ-runner` と組み合わせて使う想定で作られたことが明記されている。
+
+> This library is meant to be used in combination with the [integ-runner](https://github.com/aws/aws-cdk-cli/tree/main/packages/@aws-cdk/integ-runner) CLI to enable users to write and execute integration tests for AWS CDK Constructs.
+>
+> ref: https://docs.aws.amazon.com/cdk/api/v2/docs/integ-tests-alpha-readme.html
 
 ## How to run test
 
@@ -95,3 +109,24 @@ arn:aws:cloudformation:ap-northeast-1:<account-id>:stack/CdkIntegExampleTestDefa
 
 ✨  Total time: 110.71s
 ```
+
+テスト対象の Stack のほか、テストを実行する役目として `DeployAssert` と呼ばれる Stack も作成される。この Stack はテストが正常終了した場合、deploy コマンドの完了時点で自動削除される。
+
+## Clean up
+
+テストの成否に関わらず Stack は残存する。テストが成功した場合はテスト対象の Stack がそのまま残る。以下のコマンドで掃除する。
+
+```bash
+$ npm run cdk -- destroy -a 'npx ts-node test/integ/integ.test.ts' --all -y
+
+> cdk-integ-example@0.1.0 cdk
+> cdk "destroy" "-a" "npx ts-node test/integ/integ.test.ts" "--all" "-y"
+
+Are you sure you want to delete: CdkIntegExampleTest/DefaultTest/DeployAssert, CdkIntegExampleStack (auto-confirmed)
+CdkIntegExampleTest/DefaultTest/DeployAssert: destroying... [1/2]
+
+ ✅  CdkIntegExampleTest/DefaultTest/DeployAssert: destroyed
+CdkIntegExampleStack: destroying... [2/2]
+
+ ✅  CdkIntegExampleStack: destroyed
+ ```
